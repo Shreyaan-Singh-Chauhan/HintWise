@@ -1,16 +1,27 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Leet Mentor</title>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
-
 <body>
+  <header>
+    <div>
+      <h1>Leet Mentor</h1>
+      <span id="problem"></span>
+    </div>
+    <button id="resetBtn" class="secondary" title="Clear this problem's chat and hint level">Clear</button>
+  </header>
 
-<h2>Leet Mentor 🚀</h2>
+  <div id="chat"></div>
 
-<p>Extension Loaded.</p>
+  <button id="hintBtn" class="full">Get hint</button>
 
-<script src="popup.js"></script>
+  <form id="askForm">
+    <textarea id="askInput" rows="2" placeholder="Ask a doubt about the hint or the problem…"></textarea>
+    <button type="submit" id="sendBtn">Send</button>
+  </form>
 
+  <script src="popup.js"></script>
 </body>
 </html>
