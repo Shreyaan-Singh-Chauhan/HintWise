@@ -2,25 +2,45 @@
 <html>
 <head>
   <meta charset="UTF-8" />
+  <script src="theme-init.js"></script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header>
-    <div>
-      <h1>Leet Mentor</h1>
-      <span id="problem"></span>
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M7 12 L17 20 L7 28" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M19 30 H31" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M30 6 L31.8 11.2 L37 13 L31.8 14.8 L30 20 L28.2 14.8 L23 13 L28.2 11.2 Z" fill="currentColor"/>
+    </svg>
+    <div class="title">
+      <h1>Hint Wise</h1>
     </div>
+
+    <label class="theme-switch" title="Dark mode">
+      <input type="checkbox" id="themeToggle" aria-label="Dark mode" />
+      <span class="track">
+        <span class="thumb">
+          <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></g></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.5 8.5 0 0 1 9.8 4 8.5 8.5 0 1 0 20 14.2Z" fill="currentColor"/></svg>
+        </span>
+      </span>
+    </label>
+
     <button id="resetBtn" class="secondary" title="Clear this problem's chat and hint level">Clear</button>
   </header>
 
+  <div class="context"><span id="problem"></span></div>
+
   <div id="chat"></div>
 
-  <button id="hintBtn" class="full">Get hint</button>
+  <div class="controls">
+    <button id="hintBtn" class="full">Get hint</button>
 
-  <form id="askForm">
-    <textarea id="askInput" rows="2" placeholder="Ask a doubt about the hint or the problem…"></textarea>
-    <button type="submit" id="sendBtn">Send</button>
-  </form>
+    <form id="askForm">
+      <textarea id="askInput" rows="2" placeholder="Ask a doubt about the hint or the problem…"></textarea>
+      <button type="submit" id="sendBtn">Send</button>
+    </form>
+  </div>
 
   <script src="popup.js"></script>
 </body>
