@@ -5,6 +5,11 @@ import ollama
 from config.settings import (
     CHAT_INSTRUCTION,
     LEVEL_INSTRUCTIONS,
+    LLM_API_KEY,
+    LLM_BASE_URL,
+    LLM_MODEL,
+    LLM_PROVIDER,
+    LLM_TIMEOUT,
     MAX_DESCRIPTION_CHARS,
     MAX_HINT_LEVEL,
     MAX_HISTORY_MESSAGES,
@@ -23,6 +28,18 @@ from utils.memory import (
 PROMPT = PROMPT_PATH.read_text(encoding="utf-8")
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
+
+
+def _generate(messages: list) -> str:
+    """One place that talks to the model, local or hosted."""
+    if LLM_PROVIDER == "openai":
+        from openai import OpenAI
+        client = OpenAI(base_url=LLM_BASE_URL or None, api_key=LLM_API_KEY, timeout=LLM_TIMEOUT)
+        r = client.chat.completions.create(model=LLM_MODEL, messages=messages)
+        return r.choices[0].message.content or ""
+    client = ollama.Client(timeout=LLM_TIMEOUT)
+    r = client.chat(model=MODEL, messages=messages, options={"num_ctx": NUM_CTX})
+    return r["message"]["content"]
 
 
 def ask_llm(request: ChatRequest, past_memory: str = "") -> tuple[str, int]:
@@ -63,8 +80,7 @@ STUDENT: {student_msg}"""
         {"role": "user", "content": user_prompt},
     ]
 
-    response = ollama.chat(model=MODEL, messages=messages, options={"num_ctx": NUM_CTX})
-    reply = _THINK_RE.sub("", response["message"]["content"]).strip()
+    reply = _THINK_RE.sub("", _generate(messages)).strip()
 
     # History keeps the short form (not the whole problem again each turn).
     save_message(request.session_id, "user", student_msg)

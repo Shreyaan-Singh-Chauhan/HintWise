@@ -25,6 +25,7 @@ async function handleAsk({ payload, shownText }) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(150000), // give up after 2.5 min instead of spinning forever
         });
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
@@ -37,7 +38,9 @@ async function handleAsk({ payload, shownText }) {
             false
         );
     } catch (e) {
-        const text = e.message === "Failed to fetch"
+        const text = e.name === "TimeoutError"
+            ? "The model took too long (over 2.5 min). Check the backend terminal, or switch to a faster model."
+            : e.message === "Failed to fetch"
             ? "Can't reach the backend. Is uvicorn running on port 8000?"
             : e.message;
         await appendToChat(sid, { role: "error", text }, false);

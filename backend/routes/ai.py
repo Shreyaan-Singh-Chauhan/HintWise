@@ -15,7 +15,11 @@ async def chat(request: ChatRequest, background: BackgroundTasks):
         raise HTTPException(status_code=422, detail="Message is empty.")
 
     # 1. What do we already know about this student?
-    past = await memory_service.recall_profile(request.user_id, request.problem_title)
+    past = await memory_service.recall_profile(
+        request.user_id,
+        request.problem_title,
+        request.message if request.mode == "chat" else "",
+    )
 
     # 2. Ask the local model (blocking call, so run it off the event loop).
     try:
@@ -23,7 +27,7 @@ async def chat(request: ChatRequest, background: BackgroundTasks):
     except Exception as e:
         raise HTTPException(
             status_code=503,
-            detail=f"Model unavailable. Is Ollama running and the model pulled? ({type(e).__name__})",
+            detail=f"Model unavailable or timed out. Check Ollama / your API key and model name. ({type(e).__name__}: {str(e)[:120]})",
         )
 
     # 3. Save what happened to long-term memory after we've replied.

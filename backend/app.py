@@ -1,13 +1,24 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routes.health import router as health_router
 from routes.ai import router as ai_router
+from services import memory_service
 
-app = FastAPI()
 
-# The extension's content script runs on https://leetcode.com, so the
-# browser treats calls to 127.0.0.1:8000 as cross-origin.
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Wake the Cognee Cloud workspace in the background while the server starts.
+    task = asyncio.create_task(memory_service.warm_up())
+    yield
+    task.cancel()
+
+
+app = FastAPI(lifespan=lifespan)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://leetcode.com"],

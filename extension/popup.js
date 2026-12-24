@@ -32,7 +32,7 @@ function render(chat, pending) {
         else if (m.role === "error") card("error", "Error", m.text);
         else card("mentor", m.mode === "hint" ? `Hint ${m.level}` : "Mentor", m.text);
     }
-    if (pending) card("loading", "", "Mentor is thinking… (you can close this popup, the answer will be waiting)");
+    if (pending) card("loading", "", "Mentor is thinking (you can close this popup, the answer will wait)");
     chatEl.scrollTop = chatEl.scrollHeight;
     hintBtn.disabled = sendBtn.disabled = pending;
 }
@@ -48,10 +48,27 @@ function getProblem() {
         if (!tab?.url?.startsWith("https://leetcode.com/problems/")) {
             return reject(new Error("Open a LeetCode problem page first."));
         }
-        chrome.tabs.sendMessage(tab.id, { type: "GET_PROBLEM" }, res => {
+        chrome.tabs.sendMessage(tab.id, { type: "GET_PROBLEM" }, async res => {
             if (chrome.runtime.lastError || !res) {
                 return reject(new Error("Couldn't read the page. Refresh the LeetCode tab and try again."));
             }
+            // Read the full solution + language straight from LeetCode's Monaco editor.
+            try {
+                const [{ result }] = await chrome.scripting.executeScript({
+                    target: { tabId: tab.id },
+                    world: "MAIN",
+                    func: () => {
+                        const m = window.monaco?.editor;
+                        const models = m?.getModels?.() ?? [];
+                        const model = models.find(x => x.getLanguageId?.() !== "plaintext") ?? models[0];
+                        return model ? { code: model.getValue(), language: model.getLanguageId?.() ?? "" } : null;
+                    },
+                });
+                if (result) {
+                    res.user_code = result.code;
+                    res.language = result.language;
+                }
+            } catch (_) { /* keep the DOM-scraped fallback from content.js */ }
             resolve(res);
         });
     });
@@ -70,10 +87,17 @@ async function ask(mode, shownText, message) {
     try {
         // Re-read the page now so the mentor sees your latest code.
         const problem = await getProblem();
-        chrome.runtime.sendMessage({
-            type: "ASK",
-            shownText,
-            payload: { ...problem, user_id: await getUserId(), language: "", mode, message },
+        const payload = { ...problem, user_id: await getUserId(), mode, message };
+
+        // Show the spinner immediately, before the background worker even starts.
+        await chrome.storage.local.set({ [`pending:${problem.session_id}`]: true });
+
+        chrome.runtime.sendMessage({ type: "ASK", shownText, payload }, () => {
+            if (chrome.runtime.lastError) {
+                // Background worker isn't running (extension not reloaded?).
+                chrome.storage.local.set({ [`pending:${problem.session_id}`]: false });
+                card("error", "Error", "Background worker not running. Go to chrome://extensions, reload Leet Mentor, then refresh the LeetCode tab.");
+            }
         });
     } catch (e) {
         card("error", "Error", e.message);

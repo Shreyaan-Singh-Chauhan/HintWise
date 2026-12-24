@@ -1,6 +1,21 @@
+import os
 from pathlib import Path
 
-MODEL = "nemotron-3-nano:4b"
+try:  # load backend/.env before anything reads the environment
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+except ImportError:
+    pass
+
+# Which engine answers: "ollama" (local) or "openai" (any OpenAI-compatible API:
+# Gemini, OpenAI, Groq, OpenRouter...). Set in backend/.env.
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "ollama").lower()
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "")
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+LLM_MODEL = os.environ.get("LLM_MODEL", "")
+LLM_TIMEOUT = 90            # seconds before giving up instead of hanging for minutes
+
+MODEL = "nemotron-3-nano:4b"  # used when LLM_PROVIDER=ollama
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROMPT_PATH = BASE_DIR / "prompts" / "mentor.txt"
